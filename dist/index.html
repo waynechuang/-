@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10130f">
+  <meta name="description" content="與朋友或電腦來一局五子棋。">
+  <title>五子棋・一局之間</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f6f2e9;--muted:#b8b5ab;--gold:#e1bd77;--line:#242821;--panel:#171b16;--wood:#dfbd7f;--wood-dark:#bb9357}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Inter,"Noto Sans TC","PingFang TC",system-ui,sans-serif;background:#10130f;color:var(--ink)}
+    button{font:inherit}
+    .intro{position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,42%);align-items:center;padding:clamp(24px,7vw,108px);background:linear-gradient(90deg,rgba(9,12,13,.94) 0%,rgba(9,12,13,.76) 43%,rgba(9,12,13,.1) 100%),linear-gradient(0deg,rgba(8,10,10,.42),transparent 50%),url('./hero.png') center/cover no-repeat;transition:opacity .45s,visibility .45s}
+    .intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .intro-copy{max-width:660px;position:relative;z-index:1}
+    .eyebrow{font-size:.77rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-weight:700}
+    h1{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(3rem,8vw,6.8rem);line-height:.98;letter-spacing:.025em;margin:22px 0 18px;font-weight:500}
+    .intro-copy p{color:#dedbd2;font-size:clamp(1rem,1.7vw,1.18rem);line-height:1.8;max-width:30rem;margin:0 0 30px}
+    .intro-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .mode-switch{display:flex;padding:4px;border:1px solid #ffffff28;background:#0e110f99;border-radius:999px}
+    .mode-switch button{background:transparent;color:#c9c7c0;border:0;border-radius:999px;padding:10px 15px;font-size:.9rem;cursor:pointer}
+    .mode-switch button[aria-pressed="true"]{background:#ffffff18;color:#fff}
+    .primary{border:1px solid #efcf8c;background:var(--gold);color:#211b10;border-radius:999px;padding:13px 25px;font-weight:750;cursor:pointer;box-shadow:0 10px 35px #0005;transition:transform .18s,background .18s}
+    .primary:hover{transform:translateY(-2px);background:#f0d191}
+    .intro-note{margin-top:38px;color:#b9b6ae;font-size:.83rem;letter-spacing:.035em}
+    .game{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding:22px clamp(16px,4vw,58px) 16px;opacity:1;transition:opacity .35s}
+    .game.hidden{opacity:0;visibility:hidden;position:absolute;inset:0;pointer-events:none}
+    .topbar,.bottom-bar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px;color:#f4ead7;text-decoration:none}
+    .brand-mark{display:grid;place-items:center;width:35px;height:35px;border:1px solid #76603d;border-radius:50%;font-family:Georgia,serif;color:var(--gold);font-size:1.2rem}
+    .brand-name{font-family:Georgia,"Noto Serif TC",serif;letter-spacing:.04em;font-size:1.05rem}
+    .top-actions{display:flex;gap:9px}
+    .quiet-button{border:1px solid #3c4238;color:#e6e1d6;background:#171b16;border-radius:999px;padding:9px 14px;cursor:pointer;font-size:.86rem}
+    .quiet-button:hover{border-color:#86714c;color:#fff}
+    .play-area{display:grid;place-items:center;padding:20px 0}
+    .layout{width:min(100%,1000px);display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,260px);gap:clamp(22px,5vw,62px);align-items:center}
+    .board-wrap{width:100%;max-width:680px;justify-self:center;position:relative;padding:clamp(8px,1.5vw,15px);border-radius:5px;background:linear-gradient(135deg,#f0d69a,#c69c5d 55%,#e5c685);box-shadow:0 24px 70px #0008,0 0 0 1px #fff2 inset}
+    .board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));border:1px solid #6d532f;background-color:var(--wood);background-image:linear-gradient(#87683b88 1px,transparent 1px),linear-gradient(90deg,#87683b88 1px,transparent 1px);background-size:calc(100% / 14) calc(100% / 14);background-position:center center;overflow:hidden;touch-action:manipulation}
+    .cell{position:relative;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;min-width:0;min-height:0}
+    .cell:focus-visible{outline:2px solid #fff;outline-offset:-4px;z-index:2}
+    .stone{position:relative;width:72%;height:72%;border-radius:50%;z-index:1;box-shadow:0 2px 4px #36250f77,0 0 0 1px #17171718;transition:transform .14s}
+    .stone.black{background:radial-gradient(circle at 32% 26%,#626262,#181818 65%,#060606)}
+    .stone.white{background:radial-gradient(circle at 32% 25%,#fff,#e8e4d8 63%,#aaa69c);box-shadow:0 2px 4px #36250f66,0 0 0 1px #514b4177}
+    .cell.last .stone{box-shadow:0 0 0 2px #e5b454,0 2px 5px #36250f88}
+    .star{position:absolute;width:8%;height:8%;border-radius:50%;background:#87683b;pointer-events:none}
+    .side{display:flex;flex-direction:column;gap:20px}
+    .turn-card{background:linear-gradient(145deg,#1c211a,#141812);border:1px solid #30372d;border-radius:18px;padding:22px;box-shadow:0 16px 45px #0003}
+    .section-label{color:#aaa89d;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+    .turn{display:flex;align-items:center;gap:12px;margin-top:15px;font-size:1.2rem;font-weight:700}
+    .turn-stone{height:18px;width:18px;border-radius:50%;background:#161616;box-shadow:0 0 0 1px #777}
+    .turn-stone.white{background:#f4f0e7;box-shadow:0 0 0 1px #8e8a81}
+    .status{margin:14px 0 0;color:#c8c6bc;line-height:1.55;font-size:.92rem;min-height:1.45em}
+    .score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:21px}
+    .score-item{background:#10130f;border-radius:11px;padding:12px 14px}
+    .score-item span{display:block;color:#aaa89d;font-size:.75rem;margin-bottom:5px}
+    .score-item strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
+    .control-card{padding:0 4px;display:grid;gap:10px}
+    .control-card .quiet-button{width:100%;border-radius:11px;text-align:left;padding:13px 15px}
+    .tip{border-top:1px solid #2c312a;padding-top:15px;color:#92958b;font-size:.82rem;line-height:1.65}
+    .bottom-bar{border-top:1px solid #292e27;padding-top:13px;color:#96998e;font-size:.78rem}
+    .bottom-bar span:last-child{letter-spacing:.04em}
+    .beast-burst{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#a4291d42 0%,#a4291d16 30%,transparent 68%);}
+    .beast-burst.show{animation:flash .76s ease-out both}
+    .beast{font-family:system-ui,sans-serif;font-size:clamp(8rem,32vw,25rem);line-height:1;filter:drop-shadow(0 18px 35px #080909cc) drop-shadow(0 0 18px #f0a33b88);transform:translateY(25vh) scale(.3) rotate(-12deg);opacity:0}
+    .beast-burst.show .beast{animation:pounce .76s cubic-bezier(.18,.7,.22,1) both}
+    @keyframes flash{0%{opacity:0}20%{opacity:1}75%{opacity:.82}100%{opacity:0}}
+    @keyframes pounce{0%{transform:translateY(26vh) scale(.25) rotate(-18deg);opacity:0}30%{transform:translateY(-2vh) scale(1.08) rotate(4deg);opacity:1}55%{transform:translateY(-1vh) scale(1) rotate(0);opacity:.95}100%{transform:translateY(-12vh) scale(.72) rotate(7deg);opacity:0}}
+    @media(max-width:760px){.intro{grid-template-columns:1fr;align-items:end;padding:26px 24px 11vh;background-position:62% center}.intro:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,10,10,.94),rgba(8,10,10,.42) 66%,rgba(8,10,10,.14));}.intro-copy{z-index:1}.intro h1{font-size:clamp(3.4rem,16vw,5.4rem);margin:17px 0 12px}.intro-copy p{font-size:1rem;margin-bottom:22px}.intro-note{margin-top:23px}.game{padding:14px 14px 12px;min-height:100svh}.layout{grid-template-columns:1fr;gap:16px;max-width:620px}.play-area{padding:12px 0}.board-wrap{padding:8px}.side{display:grid;grid-template-columns:1fr;gap:11px}.turn-card{padding:15px 17px}.turn{margin-top:9px}.status{margin-top:6px}.score{margin-top:12px}.control-card{grid-template-columns:1fr 1fr;gap:8px}.control-card .quiet-button{text-align:center;padding:10px 8px}.tip{display:none}.bottom-bar{font-size:.7rem}.topbar{gap:8px}.quiet-button{padding:8px 11px}}
+    @media(max-width:390px){.mode-switch button{padding:9px 11px}.intro-actions{gap:12px}.intro-actions .primary{padding:12px 18px}.brand-name{font-size:.95rem}.top-actions .quiet-button{font-size:.78rem}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}.beast-burst.show,.beast-burst.show .beast{animation-duration:.45s}}
+  </style>
+</head>
+<body>
+  <section class="intro" id="intro" aria-label="遊戲開始畫面">
+    <div class="intro-copy">
+      <div class="eyebrow">A moment of strategy</div>
+      <h1>五子棋</h1>
+      <p>在黑白之間，找出通往勝利的那一步。和朋友對弈，或挑戰電腦。</p>
+      <div class="intro-actions">
+        <div class="mode-switch" role="group" aria-label="選擇對戰模式">
+          <button type="button" data-mode="local" aria-pressed="true">雙人對弈</button>
+          <button type="button" data-mode="computer" aria-pressed="false">對戰電腦</button>
+        </div>
+        <button class="primary" id="start">開始對弈</button>
+      </div>
+      <div class="intro-note">15 × 15 棋盤・先連成五子者勝</div>
+    </div>
+  </section>
+
+  <main class="game hidden" id="game">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="五子棋首頁"><span class="brand-mark">五</span><span class="brand-name">一局之間</span></a>
+      <div class="top-actions"><button class="quiet-button" id="sound" aria-pressed="true">音效：開</button><button class="quiet-button" id="home">回到首頁</button></div>
+    </header>
+    <section class="play-area" aria-label="五子棋遊戲">
+      <div class="layout">
+        <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="十五乘十五五子棋棋盤"></div></div>
+        <aside class="side">
+          <div class="turn-card">
+            <div class="section-label">目前回合</div>
+            <div class="turn"><span class="turn-stone" id="turnStone"></span><span id="turnName">黑棋先行</span></div>
+            <p class="status" id="status" aria-live="polite">選一個交叉點落子，連成五子即可獲勝。</p>
+            <div class="score"><div class="score-item"><span>黑棋</span><strong id="blackScore">0</strong></div><div class="score-item"><span>白棋</span><strong id="whiteScore">0</strong></div></div>
+          </div>
+          <div class="control-card"><button class="quiet-button" id="undo">悔棋</button><button class="quiet-button" id="restart">重新開始</button></div>
+          <div class="tip">黑棋先行。棋子落下時會有木棋音效與猛獸躍出的特效，可隨時關閉音效。</div>
+        </aside>
+      </div>
+    </section>
+    <footer class="bottom-bar"><span id="modeLabel">雙人對弈</span><span>一局之間 · 靜心落子</span></footer>
+  </main>
+  <div class="beast-burst" id="beastBurst" aria-hidden="true"><span class="beast" id="beast">🐅</span></div>
+  <script>
+    (()=>{
+      const SIZE=15, boardEl=document.getElementById('board'), intro=document.getElementById('intro'), game=document.getElementById('game');
+      const statusEl=document.getElementById('status'), turnName=document.getElementById('turnName'), turnStone=document.getElementById('turnStone');
+      const blackScore=document.getElementById('blackScore'), whiteScore=document.getElementById('whiteScore'), burst=document.getElementById('beastBurst'), beast=document.getElementById('beast');
+      const animals=['🐅','🐆','🦁','🐺','🐻'];
+      let board=[], turn=1, moves=[], winner=0, mode='local', soundOn=true, scores={1:0,'-1':0}, audioContext=null, beastTimer=null;
+      const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+      function reset(){board=Array.from({length:SIZE},()=>Array(SIZE).fill(0));turn=1;moves=[];winner=0;statusEl.textContent='選一個交叉點落子，連成五子即可獲勝。';render()}
+      function render(){boardEl.replaceChildren();for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
+        const b=document.createElement('button');b.type='button';b.className='cell';b.setAttribute('role','gridcell');
+        const val=board[y][x],last=moves[moves.length-1];
+        b.setAttribute('aria-label',`${String.fromCharCode(65+x)}${SIZE-y}${val?'，'+(val===1?'黑棋':'白棋'):'，空位'}`);
+        if(!val&&!winner)b.addEventListener('click',()=>play(x,y));
+        if([3,7,11].includes(x)&&[3,7,11].includes(y)){const dot=document.createElement('i');dot.className='star';b.append(dot)}
+        if(val){const stone=document.createElement('i');stone.className='stone '+(val===1?'black':'white');b.append(stone)}
+        if(last&&last.x===x&&last.y===y)b.classList.add('last');boardEl.append(b);
+      }
+      turnName.textContent=winner?(winner===2?'平手！':winner===1?'黑棋獲勝':'白棋獲勝'):(turn===1?'黑棋落子':'白棋落子');turnStone.classList.toggle('white',turn===-1);blackScore.textContent=scores[1];whiteScore.textContent=scores[-1];
+      }
+      function play(x,y){if(winner||board[y][x])return;place(x,y,turn);if(!winner&&mode==='computer'&&turn===-1){setTimeout(()=>{const m=chooseMove();if(m)place(m.x,m.y,-1)},260)}}
+      function place(x,y,player){board[y][x]=player;moves.push({x,y,player});playSound();pounce();if(isWin(x,y,player)){winner=player;scores[player]++;statusEl.textContent=player===1?'黑棋連成五子，贏得這局！':'白棋連成五子，贏得這局！'}else if(moves.length===SIZE*SIZE){winner=0;statusEl.textContent='棋盤已滿，平手！';winner=2}else{turn=-player;statusEl.textContent=mode==='computer'&&turn===-1?'電腦正在思考…':'落子成功，繼續尋找機會。'}render()}
+      function isWin(x,y,p){for(const [dx,dy] of dirs){let n=1;for(const s of [1,-1]){let xx=x+dx*s,yy=y+dy*s;while(xx>=0&&xx<SIZE&&yy>=0&&yy<SIZE&&board[yy][xx]===p){n++;xx+=dx*s;yy+=dy*s}}if(n>=5)return true}return false}
+      function lineScore(x,y,p,dx,dy){let count=1,open=0;for(const s of [1,-1]){let xx=x+dx*s,yy=y+dy*s;while(xx>=0&&xx<SIZE&&yy>=0&&yy<SIZE&&board[yy][xx]===p){count++;xx+=dx*s;yy+=dy*s}if(xx>=0&&xx<SIZE&&yy>=0&&yy<SIZE&&!board[yy][xx])open++}if(count>=5)return 1000000;if(count===4&&open===2)return 50000;if(count===4)return 9000;if(count===3&&open===2)return 1800;if(count===3)return 300;if(count===2&&open===2)return 90;if(count===2)return 22;return 2}
+      function moveScore(x,y,p){board[y][x]=p;let a=dirs.reduce((n,[dx,dy])=>n+lineScore(x,y,p,dx,dy),0);board[y][x]=-p;let d=dirs.reduce((n,[dx,dy])=>n+lineScore(x,y,-p,dx,dy),0);board[y][x]=0;return a+d*1.08+Math.random()*3}
+      function chooseMove(){let best=null,bestScore=-Infinity;if(!moves.length)return{x:7,y:7};const cand=new Set();for(const m of moves)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=m.x+dx,y=m.y+dy;if(x>=0&&x<SIZE&&y>=0&&y<SIZE&&!board[y][x])cand.add(y*SIZE+x)}for(const i of cand){const x=i%SIZE,y=Math.floor(i/SIZE),s=moveScore(x,y,-1);if(s>bestScore){bestScore=s;best={x,y}}}return best}
+      function playSound(){if(!soundOn)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audioContext)audioContext=new C();if(audioContext.state==='suspended')audioContext.resume();const t=audioContext.currentTime,o=audioContext.createOscillator(),g=audioContext.createGain();o.type='triangle';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(245,t+.065);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g);g.connect(audioContext.destination);o.start(t);o.stop(t+.12)}catch(_){}}
+      function pounce(){beast.textContent=animals[Math.floor(Math.random()*animals.length)];burst.classList.remove('show');void burst.offsetWidth;burst.classList.add('show');clearTimeout(beastTimer);beastTimer=setTimeout(()=>burst.classList.remove('show'),780)}
+      function undo(){if(!moves.length)return;let count=mode==='computer'?Math.min(2,moves.length):1;while(count--){const m=moves.pop();board[m.y][m.x]=0}winner=0;turn=moves.length? -moves[moves.length-1].player:1;statusEl.textContent='已悔棋，請重新落子。';render()}
+      document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+      document.getElementById('start').addEventListener('click',()=>{document.getElementById('modeLabel').textContent=mode==='local'?'雙人對弈':'對戰電腦';intro.classList.add('hidden');game.classList.remove('hidden');reset()});
+      document.getElementById('home').addEventListener('click',()=>{intro.classList.remove('hidden');game.classList.add('hidden')});
+      document.getElementById('restart').addEventListener('click',reset);document.getElementById('undo').addEventListener('click',undo);
+      document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='音效：'+(soundOn?'開':'關');e.currentTarget.setAttribute('aria-pressed',String(soundOn));if(soundOn)playSound()});
+      reset();
+    })();
+  </script>
+</body>
+</html>
